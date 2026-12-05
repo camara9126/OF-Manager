@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Clotures_Journalieres extends Model
+{
+    protected $table = 'clotures_journalieres';
+
+    protected $fillable = [
+        'chariot_id',
+        'user_id',
+        'date_cloture',
+        'montant_caisse',
+        'commentaire',
+        'statut',
+        'valide_par',
+        'valide_le',
+        'motif_rejet',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'date_cloture' => 'date',
+            'montant_caisse' => 'decimal:2',
+            'valide_le' => 'datetime',
+        ];
+    }
+
+      public function chariot(): BelongsTo
+    {
+        return $this->belongsTo(Chariot::class);
+    }
+
+    public function gerant(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function validateur(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'valide_par');
+    }
+
+    public function depenses(): HasMany
+    {
+        return $this->hasMany(Depenses::class, 'cloture_id');
+    }
+
+    // ---- Helpers workflow ----
+
+    public function estModifiable(): bool
+    {
+        return $this->statut === 'en_attente';
+    }
+
+    public function estEnAttente(): bool
+    {
+        return $this->statut === 'en_attente';
+    }
+
+    public function estValidee(): bool
+    {
+        return $this->statut === 'validee';
+    }
+
+    public function estRejetee(): bool
+    {
+        return $this->statut === 'rejetee';
+    }
+
+    // Total dépenses (affichage uniquement, pas de calcul de bénéfice)
+    public function totalDepenses(): float
+    {
+        return (float) $this->depenses()->sum('montant');
+    }
+}
