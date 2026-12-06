@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Chariot;
-use App\Models\Clotures_Journalieres;
+use App\Models\ClotureJournaliere;
 use App\Models\User;
 use Illuminate\View\View;
 
@@ -17,8 +17,8 @@ class DashboardController extends Controller
         $stats = [
             'chariots_actifs' => Chariot::where('actif', true)->count(),
             'gerants' => User::where('role', 'gerant')->count(),
-            'clotures_en_attente' => Clotures_Journalieres::where('statut', 'en_attente')->count(),
-            'clotures_du_jour' => Clotures_Journalieres::where('date_cloture', $aujourdhui)->count(),
+            'clotures_en_attente' => ClotureJournaliere::where('statut', 'en_attente')->count(),
+            'clotures_du_jour' => ClotureJournaliere::where('date_cloture', $aujourdhui)->count(),
         ];
 
         // Chariots actifs sans clôture aujourd'hui
@@ -28,7 +28,7 @@ class DashboardController extends Controller
             ->get();
 
         // 10 dernières clôtures en attente
-        $dernieresEnAttente = Clotures_Journalieres::where('statut', 'en_attente')
+        $dernieresEnAttente = ClotureJournaliere::where('statut', 'en_attente')
             ->with(['chariot', 'gerant'])
             ->orderByDesc('created_at')
             ->limit(10)
@@ -36,12 +36,12 @@ class DashboardController extends Controller
 
             // Comptabilité (totaux globaux)
             $comptaStats = [
-                'total_global' => Clotures_journalieres::where('statut', 'validee')->sum('montant_caisse'),
-                'mois_courant' => Clotures_journalieres::where('statut', 'validee')
+                'total_global' => ClotureJournaliere::where('statut', 'validee')->sum('montant_caisse'),
+                'mois_courant' => ClotureJournaliere::where('statut', 'validee')
                     ->whereYear('date_cloture', now()->year)
                     ->whereMonth('date_cloture', now()->month)
                     ->sum('montant_caisse'),
-                'annee_courante' => Clotures_journalieres::where('statut', 'validee')
+                'annee_courante' => ClotureJournaliere::where('statut', 'validee')
                     ->whereYear('date_cloture', now()->year)
                     ->sum('montant_caisse'),
             ];

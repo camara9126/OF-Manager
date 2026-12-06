@@ -71,7 +71,7 @@ class User extends Authenticatable
 
     public function clotures(): HasMany
     {
-        return $this->hasMany(Clotures_journalieres::class);
+        return $this->hasMany(ClotureJournaliere::class);
     }
 
     public function chariotsCrees(): HasMany
@@ -81,6 +81,6 @@ class User extends Authenticatable
 
     public function cloturesValidees(): HasMany
     {
-        return $this->hasMany(Clotures_journalieres::class, 'valide_par');
+        return $this->hasMany(ClotureJournaliere::class, 'valide_par');
     }
 }

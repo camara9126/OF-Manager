@@ -47,7 +47,7 @@ class Chariot extends Model
 
     public function clotures(): HasMany
     {
-        return $this->hasMany(Clotures_Journalieres::class);
+        return $this->hasMany(ClotureJournaliere::class);
     }
 
     // ---- Helpers ----

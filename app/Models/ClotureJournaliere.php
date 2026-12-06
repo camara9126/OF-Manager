@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Clotures_Journalieres extends Model
+class ClotureJournaliere extends Model
 {
     protected $table = 'clotures_journalieres';
 

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Gerant;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Gerant\StoreClotureRequest;
 use App\Http\Requests\Gerant\UpdateClotureRequest;
-use App\Models\Clotures_Journalieres;
+use App\Models\ClotureJournaliere;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +17,7 @@ class ClotureController extends Controller
     {
         $chariotId = $request->user()->chariot_id;
 
-        $clotures = Clotures_Journalieres::query()
+        $clotures = ClotureJournaliere::query()
             ->where('chariot_id', $chariotId)
             ->withCount('depenses')
             ->when($request->filled('statut'), function ($query) use ($request) {
@@ -44,7 +44,7 @@ class ClotureController extends Controller
     public function store(StoreClotureRequest $request): RedirectResponse
     {
         $cloture = DB::transaction(function () use ($request) {
-            $cloture = Clotures_Journalieres::create([
+            $cloture = ClotureJournaliere::create([
                 'chariot_id' => $request->user()->chariot_id,
                 'user_id' => $request->user()->id,
                 'date_cloture' => $request->validated('date_cloture'),
@@ -63,7 +63,7 @@ class ClotureController extends Controller
             ->with('success', 'Clôture enregistrée. Elle est en attente de validation.');
     }
 
-    public function show(Clotures_Journalieres $cloture): View
+    public function show(ClotureJournaliere $cloture): View
     {
         $this->authorizeCloture($cloture);
 
@@ -72,7 +72,7 @@ class ClotureController extends Controller
         return view('gerant.clotures.show', compact('cloture'));
     }
 
-    public function edit(Clotures_Journalieres $cloture): View
+    public function edit(ClotureJournaliere $cloture): View
     {
         $this->authorizeCloture($cloture);
 
@@ -84,7 +84,7 @@ class ClotureController extends Controller
         return view('gerant.clotures.edit', compact('cloture'));
     }
 
-    public function update(UpdateClotureRequest $request, Clotures_Journalieres $cloture): RedirectResponse
+    public function update(UpdateClotureRequest $request, ClotureJournaliere $cloture): RedirectResponse
     {
         DB::transaction(function () use ($request, $cloture) {
             $cloture->update([
@@ -110,7 +110,7 @@ class ClotureController extends Controller
 
     // ---- Helpers ----
 
-    private function authorizeCloture(Clotures_Journalieres $cloture): void
+    private function authorizeCloture(ClotureJournaliere $cloture): void
     {
         abort_unless(
             $cloture->chariot_id === auth()->user()->chariot_id,
@@ -119,7 +119,7 @@ class ClotureController extends Controller
         );
     }
 
-    private function syncDepenses(Clotures_Journalieres $cloture, array $depenses): void
+    private function syncDepenses(ClotureJournaliere $cloture, array $depenses): void
     {
         foreach ($depenses as $d) {
             if (empty($d['libelle']) && empty($d['montant'])) {

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RejeterClotureRequest;
 use App\Models\Chariot;
-use App\Models\Clotures_Journalieres;
+use App\Models\ClotureJournaliere;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -14,7 +14,7 @@ class ClotureController extends Controller
 {
     public function index(Request $request): View
     {
-        $clotures = Clotures_Journalieres::query()
+        $clotures = ClotureJournaliere::query()
             ->with(['chariot', 'gerant'])
             ->withCount('depenses')
             ->when($request->filled('statut'), function ($query) use ($request) {
@@ -39,14 +39,14 @@ class ClotureController extends Controller
         return view('admin.clotures.index', compact('clotures', 'chariots'));
     }
 
-    public function show(Clotures_Journalieres $cloture): View
+    public function show(ClotureJournaliere $cloture): View
     {
         $cloture->load(['chariot', 'gerant', 'validateur', 'depenses']);
 
         return view('admin.clotures.show', compact('cloture'));
     }
 
-    public function valider(Clotures_Journalieres $cloture): RedirectResponse
+    public function valider(ClotureJournaliere $cloture): RedirectResponse
     {
         if (! $cloture->estEnAttente()) {
             return back()->with('error', 'Cette clôture a déjà été traitée.');
@@ -64,7 +64,7 @@ class ClotureController extends Controller
             ->with('success', 'Clôture validée.');
     }
 
-    public function rejeter(RejeterClotureRequest $request, Clotures_Journalieres $cloture): RedirectResponse
+    public function rejeter(RejeterClotureRequest $request, ClotureJournaliere $cloture): RedirectResponse
     {
         if (! $cloture->estEnAttente()) {
             return back()->with('error', 'Cette clôture a déjà été traitée.');

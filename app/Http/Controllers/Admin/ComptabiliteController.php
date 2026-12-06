@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Chariot;
-use App\Models\Clotures_journalieres;
+use App\Models\ClotureJournaliere;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -19,7 +19,7 @@ class ComptabiliteController extends Controller
         $moisCourant = now()->month;
 
         // Requête de base : clôtures validées, filtrées par chariot si besoin
-        $baseQuery = Clotures_journalieres::where('statut', 'validee')
+        $baseQuery = ClotureJournaliere::where('statut', 'validee')
             ->when($chariotId, fn ($q) => $q->where('chariot_id', $chariotId));
 
         // ---- Cartes résumé ----

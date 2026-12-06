@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Gerant;
 
 use App\Http\Controllers\Controller;
-use App\Models\Clotures_Journalieres;
+use App\Models\ClotureJournaliere;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -19,7 +19,7 @@ class ComptabiliteController extends Controller
         $anneeCourante = now()->year;
         $moisCourant = now()->month;
 
-        $baseQuery = Clotures_Journalieres::where('chariot_id', $chariot->id)
+        $baseQuery = ClotureJournaliere::where('chariot_id', $chariot->id)
             ->where('statut', 'validee');
 
         $totalGlobal = (clone $baseQuery)->sum('montant_caisse');
