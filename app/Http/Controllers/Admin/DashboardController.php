@@ -35,17 +35,19 @@ class DashboardController extends Controller
             ->get();
 
             // Comptabilité (totaux globaux)
+            $tauxTva = Parametre::tauxTvaVente();
+            $caTtc = Vente::where('statut', 'cloturee')->sum('total');
+            $caTva = $caTtc - ($caTtc / (1 + $tauxTva / 100));
+
             $comptaStats = [
-                'total_global' => ClotureJournaliere::where('statut', 'validee')->sum('montant_caisse'),
-                'mois_courant' => ClotureJournaliere::where('statut', 'validee')
-                    ->whereYear('date_cloture', now()->year)
-                    ->whereMonth('date_cloture', now()->month)
-                    ->sum('montant_caisse'),
-                'annee_courante' => ClotureJournaliere::where('statut', 'validee')
-                    ->whereYear('date_cloture', now()->year)
-                    ->sum('montant_caisse'),
+                'ca_global' => (float) $caTtc,
+                'ca_mois' => (float) Vente::where('statut', 'cloturee')
+                    ->whereYear('date_vente', now()->year)
+                    ->whereMonth('date_vente', now()->month)
+                    ->sum('total'),
+                'tva_a_payer' => $caTva - (Achat::sum('montant_tva') + Depenses::whereNull('cloture_id')->sum('montant_tva')),
             ];
-        return view('admin.dashboard', compact('stats', 'chariotsSansCloture', 'dernieresEnAttente', 'comptaStats'));
+        return view('admin.dashboard', compact('stats', 'chariotsSansCloture', 'dernieresEnAttente', 'comptaStats', 'tauxTva'));
     }
 
     public function notifications(): View

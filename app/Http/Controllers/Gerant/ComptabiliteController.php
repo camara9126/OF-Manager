@@ -10,88 +10,79 @@ use Illuminate\View\View;
 
 class ComptabiliteController extends Controller
 {
-    public function index(Request $request): View
+   public function index(Request $request): View
     {
         $chariot = $request->user()->chariot;
-        abort_unless($chariot, 403, 'Aucun chariot assigné.');
+        abort_unless($chariot, 403);
 
         $annee = (int) $request->input('annee', now()->year);
-        $anneeCourante = now()->year;
-        $moisCourant = now()->month;
+        $tauxTva = Parametre::tauxTvaVente();
 
-        $baseQuery = ClotureJournaliere::where('chariot_id', $chariot->id)
-            ->where('statut', 'validee');
+        $ventesQuery = Vente::where('chariot_id', $chariot->id)
+            ->where('statut', 'cloturee');
 
-        $totalGlobal = (clone $baseQuery)->sum('montant_caisse');
+        $caTtcGlobal = (clone $ventesQuery)->sum('total');
+        $extraction = fn (float $ttc) => [
+            'ht' => round($ttc / (1 + $tauxTva / 100), 2),
+            'tva' => round($ttc - ($ttc / (1 + $tauxTva / 100)), 2),
+            'ttc' => $ttc,
+        ];
+        $caGlobal = $extraction((float) $caTtcGlobal);
 
-        $totalMois = (clone $baseQuery)
-            ->whereYear('date_cloture', $anneeCourante)
-            ->whereMonth('date_cloture', $moisCourant)
-            ->sum('montant_caisse');
-
-        $totalAnnee = (clone $baseQuery)
-            ->whereYear('date_cloture', $anneeCourante)
-            ->sum('montant_caisse');
-
-        $mensuel = (clone $baseQuery)
-            ->whereYear('date_cloture', $annee)
-            ->selectRaw('MONTH(date_cloture) as mois, COUNT(*) as nb_clotures, SUM(montant_caisse) as total_caisse')
+        // Mensuel
+        $ventesMensuelles = (clone $ventesQuery)
+            ->whereYear('date_vente', $annee)
+            ->selectRaw('MONTH(date_vente) as mois, SUM(total) as total')
             ->groupBy('mois')
-            ->orderBy('mois')
-            ->get()
-            ->keyBy('mois');
+            ->pluck('total', 'mois');
 
-        $depensesParMois = DB::table('depenses')
-            ->join('clotures_journalieres', 'depenses.cloture_id', '=', 'clotures_journalieres.id')
-            ->where('clotures_journalieres.chariot_id', $chariot->id)
-            ->where('clotures_journalieres.statut', 'validee')
-            ->whereYear('clotures_journalieres.date_cloture', $annee)
-            ->selectRaw('MONTH(clotures_journalieres.date_cloture) as mois, SUM(depenses.montant) as total_depenses')
+        // Dépenses de ses clôtures
+        $depensesMensuelles = Depense::whereNotNull('cloture_id')
+            ->whereHas('cloture', fn ($q) => $q->where('chariot_id', $chariot->id)->whereYear('date_cloture', $annee))
+            ->selectRaw('MONTH(created_at) as mois, SUM(montant) as montant')
             ->groupBy('mois')
-            ->pluck('total_depenses', 'mois');
+            ->pluck('montant', 'mois');
 
-        $moisNoms = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+        $moisNoms = [
+            'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+            'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
+        ];
         $tableauMensuel = [];
         for ($m = 1; $m <= 12; $m++) {
-            $caisse = (float) ($mensuel[$m]->total_caisse ?? 0);
-            $depenses = (float) ($depensesParMois[$m] ?? 0);
+            $caTtcM = (float) ($ventesMensuelles[$m] ?? 0);
+            $caM = $extraction($caTtcM);
+            $depM = (float) ($depensesMensuelles[$m] ?? 0);
             $tableauMensuel[] = [
                 'mois' => $moisNoms[$m - 1],
-                'nb_clotures' => $mensuel[$m]->nb_clotures ?? 0,
-                'caisse' => $caisse,
-                'depenses' => $depenses,
-                'net' => $caisse - $depenses,
+                'ca_ht' => $caM['ht'],
+                'ca_tva' => $caM['tva'],
+                'ca_ttc' => $caM['ttc'],
+                'depenses' => $depM,
+                'benefice' => $caM['ht'] - $depM,
             ];
         }
 
-        $anneesDispos = (clone $baseQuery)
-            ->selectRaw('YEAR(date_cloture) as annee')
-            ->distinct()
-            ->orderByDesc('annee')
-            ->pluck('annee');
-
+        // Annuel
+        $annees = (clone $ventesQuery)->selectRaw('YEAR(date_vente) as annee')->distinct()->orderByDesc('annee')->pluck('annee');
         $tableauAnnuel = [];
-        foreach ($anneesDispos as $a) {
-            $caisse = (float) (clone $baseQuery)->whereYear('date_cloture', $a)->sum('montant_caisse');
-            $depenses = (float) DB::table('depenses')
-                ->join('clotures_journalieres', 'depenses.cloture_id', '=', 'clotures_journalieres.id')
-                ->where('clotures_journalieres.chariot_id', $chariot->id)
-                ->where('clotures_journalieres.statut', 'validee')
-                ->whereYear('clotures_journalieres.date_cloture', $a)
-                ->sum('depenses.montant');
-
+        foreach ($annees as $a) {
+            $caTtcA = (float) (clone $ventesQuery)->whereYear('date_vente', $a)->sum('total');
+            $caA = $extraction($caTtcA);
+            $depA = (float) Depense::whereNotNull('cloture_id')
+                ->whereHas('cloture', fn ($q) => $q->where('chariot_id', $chariot->id)->whereYear('date_cloture', $a))
+                ->sum('montant');
             $tableauAnnuel[] = [
                 'annee' => $a,
-                'caisse' => $caisse,
-                'depenses' => $depenses,
-                'net' => $caisse - $depenses,
+                'ca_ht' => $caA['ht'],
+                'ca_tva' => $caA['tva'],
+                'ca_ttc' => $caA['ttc'],
+                'depenses' => $depA,
+                'benefice' => $caA['ht'] - $depA,
             ];
         }
 
         return view('gerant.comptabilite.index', compact(
-            'chariot', 'totalGlobal', 'totalMois', 'totalAnnee',
-            'tableauMensuel', 'tableauAnnuel',
-            'annee', 'anneeCourante'
+            'chariot', 'caGlobal', 'tableauMensuel', 'tableauAnnuel', 'annee', 'tauxTva'
         ));
     }
 }

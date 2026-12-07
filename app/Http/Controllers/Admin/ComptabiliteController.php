@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Achat;
 use App\Models\Chariot;
 use App\Models\ClotureJournaliere;
+use App\Models\Depenses;
+use App\Models\Parametre;
+use App\Models\Vente;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -17,88 +21,173 @@ class ComptabiliteController extends Controller
         $annee = (int) $request->input('annee', now()->year);
         $anneeCourante = now()->year;
         $moisCourant = now()->month;
+        $tauxTva = Parametre::tauxTvaVente();
 
-        // Requête de base : clôtures validées, filtrées par chariot si besoin
-        $baseQuery = ClotureJournaliere::where('statut', 'validee')
+        // ============ VENTES (CA) ============
+        $ventesQuery = Vente::query()
+            ->where('statut', 'cloturee')
             ->when($chariotId, fn ($q) => $q->where('chariot_id', $chariotId));
 
-        // ---- Cartes résumé ----
-        $totalGlobal = (clone $baseQuery)->sum('montant_caisse');
+        $caTtcGlobal = (clone $ventesQuery)->sum('total');
+        $caTtcMois = (clone $ventesQuery)
+            ->whereYear('date_vente', $anneeCourante)
+            ->whereMonth('date_vente', $moisCourant)
+            ->sum('total');
+        $caTtcAnnee = (clone $ventesQuery)
+            ->whereYear('date_vente', $anneeCourante)
+            ->sum('total');
 
-        $totalMois = (clone $baseQuery)
-            ->whereYear('date_cloture', $anneeCourante)
-            ->whereMonth('date_cloture', $moisCourant)
-            ->sum('montant_caisse');
+        // Extraction TVA depuis TTC
+        $extraction = fn (float $ttc) => [
+            'ht' => round($ttc / (1 + $tauxTva / 100), 2),
+            'tva' => round($ttc - ($ttc / (1 + $tauxTva / 100)), 2),
+            'ttc' => $ttc,
+        ];
 
-        $totalAnnee = (clone $baseQuery)
-            ->whereYear('date_cloture', $anneeCourante)
-            ->sum('montant_caisse');
+        $caGlobal = $extraction((float) $caTtcGlobal);
+        $caMois = $extraction((float) $caTtcMois);
+        $caAnnee = $extraction((float) $caTtcAnnee);
 
-        // ---- Détail mensuel de l'année sélectionnée ----
-        $mensuel = (clone $baseQuery)
-            ->whereYear('date_cloture', $annee)
-            ->selectRaw('MONTH(date_cloture) as mois, COUNT(*) as nb_clotures, SUM(montant_caisse) as total_caisse')
+        // ============ ACHATS ============
+        $achatsQuery = Achat::query();
+        $achatsGlobal = [
+            'ht' => (float) (clone $achatsQuery)->sum('montant_ht'),
+            'tva' => (float) (clone $achatsQuery)->sum('montant_tva'),
+            'ttc' => (float) (clone $achatsQuery)->sum('montant_ttc'),
+        ];
+        $achatsAnnee = [
+            'ht' => (float) (clone $achatsQuery)->whereYear('date_achat', $annee)->sum('montant_ht'),
+            'tva' => (float) (clone $achatsQuery)->whereYear('date_achat', $annee)->sum('montant_tva'),
+            'ttc' => (float) (clone $achatsQuery)->whereYear('date_achat', $annee)->sum('montant_ttc'),
+        ];
+
+        // ============ DÉPENSES ADMIN ============
+        $depensesQuery = Depenses::query()->whereNull('cloture_id');
+        $depensesGlobal = [
+            'montant' => (float) (clone $depensesQuery)->sum('montant'),
+            'tva' => (float) (clone $depensesQuery)->sum('montant_tva'),
+            'ttc' => (float) (clone $depensesQuery)->sum('montant_ttc'),
+        ];
+        $depensesAnnee = [
+            'montant' => (float) (clone $depensesQuery)->whereYear('created_at', $annee)->sum('montant'),
+            'tva' => (float) (clone $depensesQuery)->whereYear('created_at', $annee)->sum('montant_tva'),
+            'ttc' => (float) (clone $depensesQuery)->whereYear('created_at', $annee)->sum('montant_ttc'),
+        ];
+
+        // ============ DÉPENSES GÉRANTS (liées aux clôtures) ============
+        $depensesGerantsQuery = Depenses::query()->whereNotNull('cloture_id');
+        $depensesGerantsGlobal = (float) (clone $depensesGerantsQuery)->sum('montant');
+        $depensesGerantsAnnee = (float) (clone $depensesGerantsQuery)
+            ->whereHas('cloture', fn ($q) => $q->whereYear('date_cloture', $annee))
+            ->sum('montant');
+
+        // ============ SYNTHÈSE GLOBALE ============
+        $tvaCollectee = $caGlobal['tva'];
+        $tvaRecuperable = $achatsGlobal['tva'] + $depensesGlobal['tva'];
+        $tvaAPayer = $tvaCollectee - $tvaRecuperable;
+
+        $beneficeNetGlobal = $caGlobal['ht'] - $achatsGlobal['ht'] - $depensesGlobal['montant'] - $depensesGerantsGlobal;
+
+        // ============ SYNTHÈSE ANNUELLE ============
+        $tvaCollecteeAnnee = $caAnnee['tva'];
+        $tvaRecuperableAnnee = $achatsAnnee['tva'] + $depensesAnnee['tva'];
+        $tvaAPayerAnnee = $tvaCollecteeAnnee - $tvaRecuperableAnnee;
+        $beneficeNetAnnee = $caAnnee['ht'] - $achatsAnnee['ht'] - $depensesAnnee['montant'] - $depensesGerantsAnnee;
+
+        // ============ DÉTAIL MENSUEL ============
+        $moisNoms = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+
+        $ventesMensuelles = (clone $ventesQuery)
+            ->whereYear('date_vente', $annee)
+            ->selectRaw('MONTH(date_vente) as mois, SUM(total) as total')
             ->groupBy('mois')
-            ->orderBy('mois')
+            ->pluck('total', 'mois');
+
+        $achatsMensuels = Achat::whereYear('date_achat', $annee)
+            ->selectRaw('MONTH(date_achat) as mois, SUM(montant_ht) as ht, SUM(montant_tva) as tva, SUM(montant_ttc) as ttc')
+            ->groupBy('mois')
             ->get()
             ->keyBy('mois');
 
-        // Dépenses par mois (via la table depenses liée aux clôtures)
-        $depensesParMois = DB::table('depenses')
-            ->join('clotures_journalieres', 'depenses.cloture_id', '=', 'clotures_journalieres.id')
-            ->where('clotures_journalieres.statut', 'validee')
-            ->when($chariotId, fn ($q) => $q->where('clotures_journalieres.chariot_id', $chariotId))
-            ->whereYear('clotures_journalieres.date_cloture', $annee)
-            ->selectRaw('MONTH(clotures_journalieres.date_cloture) as mois, SUM(depenses.montant) as total_depenses')
+        $depensesMensuelles = Depenses::whereNull('cloture_id')
+            ->whereYear('created_at', $annee)
+            ->selectRaw('MONTH(created_at) as mois, SUM(montant) as montant, SUM(montant_tva) as tva')
             ->groupBy('mois')
-            ->pluck('total_depenses', 'mois');
+            ->get()
+            ->keyBy('mois');
 
-        // Construction du tableau mensuel (12 mois)
-        $moisNoms = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
         $tableauMensuel = [];
         for ($m = 1; $m <= 12; $m++) {
-            $caisse = (float) ($mensuel[$m]->total_caisse ?? 0);
-            $depenses = (float) ($depensesParMois[$m] ?? 0);
+            $caTtcM = (float) ($ventesMensuelles[$m] ?? 0);
+            $caM = $extraction($caTtcM);
+
+            $achatM = $achatsMensuels[$m] ?? null;
+            $depM = $depensesMensuelles[$m] ?? null;
+
+            $achatHt = (float) ($achatM->ht ?? 0);
+            $achatTva = (float) ($achatM->tva ?? 0);
+            $depMontant = (float) ($depM->montant ?? 0);
+            $depTva = (float) ($depM->tva ?? 0);
+
+            $tvaCollecteeM = $caM['tva'];
+            $tvaRecupM = $achatTva + $depTva;
+            $tvaAPayerM = $tvaCollecteeM - $tvaRecupM;
+            $beneficeM = $caM['ht'] - $achatHt - $depMontant;
+
             $tableauMensuel[] = [
                 'mois' => $moisNoms[$m - 1],
-                'nb_clotures' => $mensuel[$m]->nb_clotures ?? 0,
-                'caisse' => $caisse,
-                'depenses' => $depenses,
-                'net' => $caisse - $depenses,
+                'ca_ht' => $caM['ht'],
+                'ca_tva' => $caM['tva'],
+                'ca_ttc' => $caM['ttc'],
+                'achats_ht' => $achatHt,
+                'achats_tva' => $achatTva,
+                'depenses' => $depMontant,
+                'depenses_tva' => $depTva,
+                'tva_a_payer' => $tvaAPayerM,
+                'benefice' => $beneficeM,
             ];
         }
 
-        // ---- Détail annuel (toutes années disponibles) ----
-        $anneesDispos = (clone $baseQuery)
-            ->selectRaw('YEAR(date_cloture) as annee')
-            ->distinct()
-            ->orderByDesc('annee')
-            ->pluck('annee');
+        // ============ DÉTAIL ANNUEL ============
+        $anneesVentes = (clone $ventesQuery)->selectRaw('YEAR(date_vente) as annee')->distinct()->pluck('annee');
+        $anneesAchats = Achat::selectRaw('YEAR(date_achat) as annee')->distinct()->pluck('annee');
+        $annees = $anneesVentes->merge($anneesAchats)->unique()->sortDesc()->values();
 
         $tableauAnnuel = [];
-        foreach ($anneesDispos as $a) {
-            $caisse = (float) (clone $baseQuery)->whereYear('date_cloture', $a)->sum('montant_caisse');
-            $depenses = (float) DB::table('depenses')
-                ->join('clotures_journalieres', 'depenses.cloture_id', '=', 'clotures_journalieres.id')
-                ->where('clotures_journalieres.statut', 'validee')
-                ->when($chariotId, fn ($q) => $q->where('clotures_journalieres.chariot_id', $chariotId))
-                ->whereYear('clotures_journalieres.date_cloture', $a)
-                ->sum('depenses.montant');
+        foreach ($annees as $a) {
+            $caTtcA = (float) (clone $ventesQuery)->whereYear('date_vente', $a)->sum('total');
+            $caA = $extraction($caTtcA);
+
+            $achatHtA = (float) Achat::whereYear('date_achat', $a)->sum('montant_ht');
+            $achatTvaA = (float) Achat::whereYear('date_achat', $a)->sum('montant_tva');
+            $depMontantA = (float) Depenses::whereNull('cloture_id')->whereYear('created_at', $a)->sum('montant');
+            $depTvaA = (float) Depenses::whereNull('cloture_id')->whereYear('created_at', $a)->sum('montant_tva');
+
+            $tvaAPayerA = $caA['tva'] - ($achatTvaA + $depTvaA);
+            $beneficeA = $caA['ht'] - $achatHtA - $depMontantA;
 
             $tableauAnnuel[] = [
                 'annee' => $a,
-                'caisse' => $caisse,
-                'depenses' => $depenses,
-                'net' => $caisse - $depenses,
+                'ca_ht' => $caA['ht'],
+                'ca_tva' => $caA['tva'],
+                'ca_ttc' => $caA['ttc'],
+                'achats_ht' => $achatHtA,
+                'tva_a_payer' => $tvaAPayerA,
+                'benefice' => $beneficeA,
             ];
         }
 
         $chariots = Chariot::orderBy('nom')->get();
 
         return view('admin.comptabilite.index', compact(
-            'totalGlobal', 'totalMois', 'totalAnnee',
+            'caGlobal', 'caMois', 'caAnnee',
+            'achatsGlobal', 'achatsAnnee',
+            'depensesGlobal', 'depensesAnnee', 'depensesGerantsGlobal', 'depensesGerantsAnnee',
+            'tvaCollectee', 'tvaRecuperable', 'tvaAPayer',
+            'tvaCollecteeAnnee', 'tvaRecuperableAnnee', 'tvaAPayerAnnee',
+            'beneficeNetGlobal', 'beneficeNetAnnee',
             'tableauMensuel', 'tableauAnnuel',
-            'chariots', 'chariotId', 'annee', 'anneeCourante'
+            'chariots', 'chariotId', 'annee', 'anneeCourante', 'tauxTva'
         ));
     }
 }
