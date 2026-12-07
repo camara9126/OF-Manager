@@ -6,6 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Chariot;
 use App\Models\ClotureJournaliere;
 use App\Models\User;
+use App\Models\Vente;
+use App\Models\Achat;
+use App\Models\Depenses;
+use App\Models\Parametre;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
