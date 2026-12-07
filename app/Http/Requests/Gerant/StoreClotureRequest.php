@@ -21,7 +21,8 @@ class StoreClotureRequest extends FormRequest
                 Rule::unique('clotures_journalieres', 'date_cloture')
                     ->where('chariot_id', $this->user()->chariot_id),
             ],
-            'montant_caisse' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            // 'montant_caisse' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'montant_compte' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
             'commentaire' => ['nullable', 'string', 'max:1000'],
 
             // Dépenses optionnelles (tableau)
@@ -37,9 +38,9 @@ class StoreClotureRequest extends FormRequest
             'date_cloture.required' => 'La date est obligatoire.',
             'date_cloture.before_or_equal' => 'La date ne peut pas être dans le futur.',
             'date_cloture.unique' => 'Une clôture existe déjà pour cette date.',
-            'montant_caisse.required' => 'Le montant en caisse est obligatoire.',
-            'montant_caisse.numeric' => 'Le montant doit être un nombre.',
-            'montant_caisse.min' => 'Le montant ne peut pas être négatif.',
+            'montant_compte.required' => 'Le montant compté est obligatoire.',
+            'montant_compte.numeric' => 'Le montant doit être un nombre.',
+            'montant_compte.min' => 'Le montant ne peut pas être négatif.',
             'depenses.*.libelle.required_with' => 'Le libellé de la dépense est obligatoire.',
             'depenses.*.montant.required_with' => 'Le montant de la dépense est obligatoire.',
         ];

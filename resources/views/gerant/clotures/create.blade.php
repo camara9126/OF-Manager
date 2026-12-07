@@ -1,6 +1,15 @@
 <x-layout title="Nouvelle clôture">
     <h1 class="text-xl sm:text-2xl font-bold text-gray-800 mb-6">Nouvelle clôture</h1>
 
+    @if ($errors->any())
+        <div class="mb-4 p-4 bg-red-100 text-red-800 rounded-lg text-sm">
+            <ul class="list-disc pl-5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     <form method="POST" action="{{ route('gerant.clotures.store') }}"
           class="bg-white rounded-xl shadow p-4 sm:p-6 max-w-2xl space-y-4">
         @csrf
@@ -15,12 +24,20 @@
             @error('date_cloture') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
         </div>
 
+        <div class="p-4 bg-blue-50 rounded-lg text-sm mb-4">
+            <div class="flex justify-between">
+                <span class="text-blue-800">Total ventes du jour (calculé)</span>
+                <span class="font-bold text-blue-900">{{ number_format($totalVentes ?? 0, 0, ',', ' ') }} F</span>
+            </div>
+        </div>
+
         <div>
-            <label for="montant_caisse" class="block text-sm font-medium text-gray-700 mb-1">Montant en caisse (FCFA) *</label>
-            <input id="montant_caisse" name="montant_caisse" type="number" step="0.01" min="0"
-                   value="{{ old('montant_caisse') }}" required
-                   class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
-            @error('montant_caisse') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+            <label for="montant_compte" class="block text-sm font-medium text-gray-700 mb-1">Montant compté en caisse (FCFA) *</label>
+            <input id="montant_compte" name="montant_compte" type="number" step="0.01" min="0"
+                value="{{ old('montant_compte', $totalVentes) }}" required
+                class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+            <p class="mt-1 text-xs text-gray-500">Saisissez le montant physique compté. Un écart sera calculé.</p>
+            @error('montant_compte') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
         </div>
 
         <div>

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Gerant\StoreClotureRequest;
 use App\Http\Requests\Gerant\UpdateClotureRequest;
 use App\Models\ClotureJournaliere;
+use App\Models\Depenses;
+use App\Models\Vente;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,32 +38,66 @@ class ClotureController extends Controller
         return view('gerant.clotures.index', compact('clotures'));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('gerant.clotures.create');
+        $chariot = $request->user()->chariot;
+        $date = $request->input('date', now()->toDateString());
+        $totalVentes = Vente::where('chariot_id', $chariot->id)
+            ->where('date_vente', $date)
+            ->where('statut', 'active')
+            ->sum('total');
+            
+        return view('gerant.clotures.create', compact('chariot', 'date', 'totalVentes'));
     }
 
-    public function store(StoreClotureRequest $request): RedirectResponse
+   public function store(StoreClotureRequest $request): RedirectResponse
     {
-        $cloture = DB::transaction(function () use ($request) {
+        $chariot = $request->user()->chariot;
+        $date = $request->validated('date_cloture');
+
+        // Récupérer les ventes actives du jour
+        $ventes = Vente::where('chariot_id', $chariot->id)
+            ->where('date_vente', $date)
+            ->where('statut', 'active')
+            ->get();
+
+        $totalVentes = $ventes->sum('total');
+        $nbVentes = $ventes->count();
+
+        // Montant compté saisi par le gérant
+        $montantCompte = (float) $request->validated('montant_compte') ?? $totalVentes;
+        $ecart = $montantCompte - $totalVentes;
+
+        $cloture = DB::transaction(function () use ($request, $chariot, $date, $totalVentes, $nbVentes, $montantCompte, $ecart) {
             $cloture = ClotureJournaliere::create([
-                'chariot_id' => $request->user()->chariot_id,
+                'chariot_id' => $chariot->id,
                 'user_id' => $request->user()->id,
-                'date_cloture' => $request->validated('date_cloture'),
-                'montant_caisse' => $request->validated('montant_caisse'),
-                'commentaire' => $request->validated('commentaire'),
+                'date_cloture' => $date,
+                'montant_caisse' => $montantCompte,
+                'montant_compte' => $montantCompte,
+                'total_ventes' => $totalVentes,
+                'ecart' => $ecart,
+                'nb_ventes' => $nbVentes,
+                'commentaire' => $request->validated('commentaire') ?? null,
                 'statut' => 'en_attente',
             ]);
 
             $this->syncDepenses($cloture, $request->validated('depenses') ?? []);
+
+            // Marquer les ventes comme clôturées
+            Vente::where('chariot_id', $chariot->id)
+                ->where('date_vente', $date)
+                ->where('statut', 'active')
+                ->update(['statut' => 'cloturee']);
 
             return $cloture;
         });
 
         return redirect()
             ->route('gerant.clotures.show', $cloture)
-            ->with('success', 'Clôture enregistrée. Elle est en attente de validation.');
+            ->with('success', 'Clôture déclarée.');
     }
+
 
     public function show(ClotureJournaliere $cloture): View
     {

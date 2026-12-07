@@ -21,6 +21,17 @@
                 <div class="flex justify-between"><dt class="text-gray-500">Montant en caisse</dt>
                     <dd class="font-semibold text-gray-800">{{ number_format($cloture->montant_caisse, 0, ',', ' ') }} F</dd>
                 </div>
+                <div class="flex justify-between"><dt class="text-gray-500">Total ventes (calculé)</dt>
+                    <dd class="text-gray-800">{{ number_format($cloture->total_ventes, 0, ',', ' ') }} F</dd>
+                </div>
+                <div class="flex justify-between"><dt class="text-gray-500">Montant compté</dt>
+                    <dd class="text-gray-800">{{ number_format($cloture->montant_compte, 0, ',', ' ') }} F</dd>
+                </div>
+                <div class="flex justify-between"><dt class="text-gray-500">Écart</dt>
+                    <dd class="{{ $cloture->ecart == 0 ? 'text-green-700' : 'text-red-700' }} font-semibold">
+                        {{ number_format($cloture->ecart, 0, ',', ' ') }} F
+                    </dd>
+                </div>
                 <div class="flex justify-between"><dt class="text-gray-500">Déclaré par</dt><dd class="text-gray-800">{{ $cloture->gerant?->name ?? '—' }}</dd></div>
                 <div class="flex justify-between"><dt class="text-gray-500">Déclaré le</dt><dd class="text-gray-800">{{ $cloture->created_at->format('d/m/Y H:i') }}</dd></div>
                 @if($cloture->valide_le)

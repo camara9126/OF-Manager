@@ -29,12 +29,16 @@
                             <a href="{{ route('admin.gerants.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Gérants</a>
                             <a href="{{ route('admin.produits.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Produits</a>
                             <a href="{{ route('admin.clotures.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Clôtures</a>
+                            <a href="{{ route('admin.achats.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Achats</a>
+                            <a href="{{ route('admin.depenses.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Dépenses</a>
                             <a href="{{ route('admin.comptabilite.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Comptabilité</a>
                         @else
                             <a href="{{ route('gerant.dashboard') }}" class="text-sm text-gray-600 hover:text-gray-900">Dashboard</a>
-                            <a href="{{ route('gerant.clotures.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Mes clôtures</a>
+                            <a href="{{ route('gerant.caisse.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Caisse</a>
                             <a href="{{ route('gerant.produits.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Produits</a>
-                            <a href="{{ route('gerant.comptabilite.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Comptabilité</a>
+                            <a href="{{ route('gerant.clotures.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Mes Clôtures</a>
+                            
+                            <!-- <a href="{{ route('gerant.comptabilite.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Comptabilité</a> -->
                         @endif
                     </div>
 
@@ -80,12 +84,15 @@
                             <a href="{{ route('admin.gerants.index') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Gérants</a>
                             <a href="{{ route('admin.produits.index') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Produits</a>
                             <a href="{{ route('admin.clotures.index') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Clôtures</a>
+                            <a href="{{ route('admin.achats.index') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Achats</a>
+                            <a href="{{ route('admin.depenses.index') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Dépenses</a>
                             <a href="{{ route('admin.comptabilite.index') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Comptabilité</a>
                         @else
                             <a href="{{ route('gerant.dashboard') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Dashboard</a>
-                            <a href="{{ route('gerant.clotures.index') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Mes clôtures</a>
+                            <a href="{{ route('gerant.caisse.index') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Caisse</a>
                             <a href="{{ route('gerant.produits.index') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Produits</a>
-                            <a href="{{ route('gerant.comptabilite.index') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Comptabilité</a>
+                            <a href="{{ route('gerant.clotures.index') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Mes clôtures</a>
+                            <!-- <a href="{{ route('gerant.comptabilite.index') }}" class="px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded">Comptabilité</a> -->
                         @endif
                         <div class="px-3 py-3 border-t border-gray-100 mt-1">
                             <p class="text-xs text-gray-500 mb-2">{{ auth()->user()->name }}</p>

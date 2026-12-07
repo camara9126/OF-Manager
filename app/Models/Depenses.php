@@ -11,15 +11,17 @@ class Depenses extends Model
     protected $table = 'depenses';
 
     protected $fillable = [
-        'cloture_id',
-        'libelle',
-        'montant',
+        'cloture_id', 'libelle', 'categorie', 'montant',
+        'taux_tva', 'montant_tva', 'montant_ttc',
     ];
 
     protected function casts(): array
     {
         return [
             'montant' => 'decimal:2',
+            'taux_tva' => 'decimal:2',
+            'montant_tva' => 'decimal:2',
+            'montant_ttc' => 'decimal:2',
         ];
     }
 

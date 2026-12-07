@@ -21,6 +21,10 @@ class ClotureJournaliere extends Model
         'valide_par',
         'valide_le',
         'motif_rejet',
+        'total_ventes',
+        'montant_compte',
+        'ecart',
+        'nb_ventes',
     ];
 
     protected function casts(): array
@@ -29,10 +33,14 @@ class ClotureJournaliere extends Model
             'date_cloture' => 'date',
             'montant_caisse' => 'decimal:2',
             'valide_le' => 'datetime',
+            'total_ventes' => 'decimal:2',
+            'montant_compte' => 'decimal:2',
+            'ecart' => 'decimal:2',
+            'nb_ventes' => 'integer',
         ];
     }
 
-      public function chariot(): BelongsTo
+    public function chariot(): BelongsTo
     {
         return $this->belongsTo(Chariot::class);
     }
@@ -50,6 +58,12 @@ class ClotureJournaliere extends Model
     public function depenses(): HasMany
     {
         return $this->hasMany(Depenses::class, 'cloture_id');
+    }
+
+    public function ventes(): HasMany
+    {
+        return $this->hasMany(Vente::class, 'chariot_id', 'chariot_id')
+            ->where('date_vente', $this->date_cloture);
     }
 
     // ---- Helpers workflow ----

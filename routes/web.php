@@ -9,10 +9,13 @@ use App\Http\Controllers\Admin\ProduitController;
 use App\Http\Controllers\Admin\ClotureController as AdminClotureController;
 use App\Http\Controllers\Admin\ComptabiliteController as AdminComptabiliteController;
 use App\Http\Controllers\Admin\GerantController;
+use App\Http\Controllers\Admin\DepenseController;
+use App\Http\Controllers\Admin\AchatController;
 use App\Http\Controllers\Gerant\DashboardController as GerantDashboard;
 use App\Http\Controllers\Gerant\ClotureController as GerantClotureController;
 use App\Http\Controllers\Gerant\ProduitChariotController;
 use App\Http\Controllers\Gerant\ComptabiliteController as GerantComptabiliteController;
+use App\Http\Controllers\Gerant\CaisseController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -57,7 +60,17 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         // Produits (catalogue global)
         Route::resource('produits', ProduitController::class)->except(['show']);
 
-        // Clôtures (consultation + validation/rejet)
+        // Achats
+        Route::resource('achats', AchatController::class)->except(['show']);
+
+        // Dépenses admin
+        Route::get('/depenses', [DepenseController::class, 'index'])->name('depenses.index');
+        Route::get('/depenses/create', [DepenseController::class, 'create'])->name('depenses.create');
+        Route::post('/depenses', [DepenseController::class, 'store'])->name('depenses.store');
+        Route::get('/depenses/{depense}/edit', [DepenseController::class, 'edit'])->name('depenses.edit');
+        Route::put('/depenses/{depense}', [DepenseController::class, 'update'])->name('depenses.update');
+        Route::delete('/depenses/{depense}', [DepenseController::class, 'destroy'])->name('depenses.destroy');
+                // Clôtures (consultation + validation/rejet)
         Route::get('/clotures', [AdminClotureController::class, 'index'])->name('clotures.index');
         Route::get('/clotures/{cloture}', [AdminClotureController::class, 'show'])->name('clotures.show');
         Route::post('/clotures/{cloture}/valider', [AdminClotureController::class, 'valider'])->name('clotures.valider');
@@ -89,6 +102,12 @@ Route::middleware(['auth', 'role:gerant'])->prefix('gerant')->name('gerant.')->g
         Route::get('/produits/{produit}/edit', [ProduitChariotController::class, 'edit'])->name('produits.edit');
         Route::put('/produits/{produit}', [ProduitChariotController::class, 'update'])->name('produits.update');
         Route::delete('/produits/{produit}', [ProduitChariotController::class, 'detach'])->name('produits.detach');
+
+        // Caisse
+        Route::get('/caisse', [CaisseController::class, 'index'])->name('caisse.index');
+        Route::post('/caisse/ventes', [CaisseController::class, 'store'])->name('caisse.ventes.store');
+        Route::post('/caisse/ventes/{vente}/annuler', [CaisseController::class, 'annuler'])->name('caisse.ventes.annuler');
+        Route::delete('/caisse/ventes/{vente}', [CaisseController::class, 'destroy'])->name('caisse.ventes.destroy');
 
         // Comptabilité (consultation de ses propres clôtures validées)
         Route::get('/comptabilite', [GerantComptabiliteController::class, 'index'])->name('comptabilite.index');
