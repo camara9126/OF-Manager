@@ -21,19 +21,22 @@
         </div>
     </div>
 
+
     {{-- Widgets compta --}}
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-8">
+    <div class="grid grid-cols-3 sm:grid-cols-3 gap-4 mb-8">
         <a href="{{ route('admin.comptabilite.index') }}" class="bg-white rounded-xl shadow p-4 hover:shadow-md transition">
-            <p class="text-xs text-gray-500 uppercase">Total encaissé</p>
-            <p class="text-xl font-bold text-gray-800 mt-1">{{ number_format($comptaStats['total_global'], 0, ',', ' ') }} F</p>
+            <p class="text-xs text-gray-500 uppercase">CA global</p>
+            <p class="text-xl font-bold text-gray-800 mt-1">{{ number_format($comptaStats['ca_global'], 0, ',', ' ') }} F</p>
         </a>
         <a href="{{ route('admin.comptabilite.index') }}" class="bg-white rounded-xl shadow p-4 hover:shadow-md transition">
-            <p class="text-xs text-gray-500 uppercase">Ce mois</p>
-            <p class="text-xl font-bold text-orange-600 mt-1">{{ number_format($comptaStats['mois_courant'], 0, ',', ' ') }} F</p>
+            <p class="text-xs text-gray-500 uppercase">CA ce mois</p>
+            <p class="text-xl font-bold text-orange-600 mt-1">{{ number_format($comptaStats['ca_mois'], 0, ',', ' ') }} F</p>
         </a>
         <a href="{{ route('admin.comptabilite.index') }}" class="bg-white rounded-xl shadow p-4 hover:shadow-md transition">
-            <p class="text-xs text-gray-500 uppercase">Cette année</p>
-            <p class="text-xl font-bold text-blue-600 mt-1">{{ number_format($comptaStats['annee_courante'], 0, ',', ' ') }} F</p>
+            <p class="text-xs text-gray-500 uppercase">TVA à payer</p>
+            <p class="text-xl font-bold {{ $comptaStats['tva_a_payer'] >= 0 ? 'text-red-600' : 'text-green-600' }} mt-1">
+                {{ number_format($comptaStats['tva_a_payer'], 0, ',', ' ') }} F
+            </p>
         </a>
     </div>
 
