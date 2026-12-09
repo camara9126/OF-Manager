@@ -70,7 +70,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         Route::get('/depenses/{depense}/edit', [DepenseController::class, 'edit'])->name('depenses.edit');
         Route::put('/depenses/{depense}', [DepenseController::class, 'update'])->name('depenses.update');
         Route::delete('/depenses/{depense}', [DepenseController::class, 'destroy'])->name('depenses.destroy');
-                // Clôtures (consultation + validation/rejet)
+        
+        // Clôtures (consultation + validation/rejet)
         Route::get('/clotures', [AdminClotureController::class, 'index'])->name('clotures.index');
         Route::get('/clotures/{cloture}', [AdminClotureController::class, 'show'])->name('clotures.show');
         Route::post('/clotures/{cloture}/valider', [AdminClotureController::class, 'valider'])->name('clotures.valider');

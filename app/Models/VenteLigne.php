@@ -13,6 +13,7 @@ class VenteLigne extends Model
     protected $fillable = [
         'vente_id', 'produit_id', 'produit_nom',
         'prix_unitaire', 'quantite', 'sous_total',
+        'taux_tva', 'montant_tva', 'montant_ht',
     ];
 
     protected function casts(): array
@@ -20,6 +21,9 @@ class VenteLigne extends Model
         return [
             'prix_unitaire' => 'decimal:2',
             'sous_total' => 'decimal:2',
+            'taux_tva' => 'decimal:2',
+            'montant_tva' => 'decimal:2',
+            'montant_ht' => 'decimal:2',
         ];
     }
 

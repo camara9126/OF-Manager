@@ -9,16 +9,16 @@
 
     <div class="grid grid-cols-3 sm:grid-cols-3 gap-4 mb-6">
         <div class="bg-white rounded-xl shadow p-4">
-            <p class="text-xs text-gray-500 uppercase">Total montant (page)</p>
-            <p class="text-xl font-bold text-gray-800 mt-1">{{ number_format($totaux['montant'], 0, ',', ' ') }} F</p>
+            <p class="text-xs text-gray-500 uppercase">Total TTC (page)</p>
+            <p class="text-xl font-bold text-gray-800 mt-1">{{ number_format($totaux['ttc'], 0, ',', ' ') }} F</p>
         </div>
         <div class="bg-white rounded-xl shadow p-4">
             <p class="text-xs text-gray-500 uppercase">TVA</p>
             <p class="text-xl font-bold text-orange-600 mt-1">{{ number_format($totaux['tva'], 0, ',', ' ') }} F</p>
         </div>
         <div class="bg-white rounded-xl shadow p-4">
-            <p class="text-xs text-gray-500 uppercase">Total TTC (page)</p>
-            <p class="text-xl font-bold text-blue-600 mt-1">{{ number_format($totaux['ttc'], 0, ',', ' ') }} F</p>
+            <p class="text-xs text-gray-500 uppercase">Montant HT (page)</p>
+            <p class="text-xl font-bold text-blue-600 mt-1">{{ number_format($totaux['montant'], 0, ',', ' ') }} F</p>
         </div>
     </div>
 
@@ -39,7 +39,7 @@
                     </div>
                     <span class="font-bold text-gray-800">{{ number_format($depense->montant_ttc, 0, ',', ' ') }} F</span>
                 </div>
-                <p class="text-xs text-gray-500">Montant {{ number_format($depense->montant, 0, ',', ' ') }} · TVA {{ number_format($depense->taux_tva, 0) }}% = {{ number_format($depense->montant_tva, 0, ',', ' ') }}</p>
+                <p class="text-xs text-gray-500">HT {{ number_format($depense->montant, 0, ',', ' ') }} · TVA {{ number_format($depense->taux_tva, 0) }}% = {{ number_format($depense->montant_tva, 0, ',', ' ') }}</p>
                 <div class="flex gap-2 mt-3">
                     <a href="{{ route('admin.depenses.edit', $depense) }}" class="flex-1 text-center px-3 py-2.5 bg-orange-50 text-orange-700 text-sm font-medium rounded-lg">Modifier</a>
                     <form method="POST" action="{{ route('admin.depenses.destroy', $depense) }}" onsubmit="return confirm('Supprimer ?');" class="flex-1">
@@ -61,9 +61,9 @@
                     <th class="px-4 py-3 text-left font-semibold text-gray-600">Date</th>
                     <th class="px-4 py-3 text-left font-semibold text-gray-600">Libellé</th>
                     <th class="px-4 py-3 text-left font-semibold text-gray-600">Catégorie</th>
-                    <th class="px-4 py-3 text-right font-semibold text-gray-600">Montant</th>
+                    <th class="px-4 py-3 text-right font-semibold text-gray-600">Montant TTC</th>
                     <th class="px-4 py-3 text-right font-semibold text-gray-600">TVA</th>
-                    <th class="px-4 py-3 text-right font-semibold text-gray-600">TTC</th>
+                    <th class="px-4 py-3 text-right font-semibold text-gray-600">HT</th>
                     <th class="px-4 py-3 text-right font-semibold text-gray-600">Actions</th>
                 </tr>
             </thead>
@@ -73,9 +73,9 @@
                         <td class="px-4 py-3">{{ $depense->created_at->format('d/m/Y') }}</td>
                         <td class="px-4 py-3 font-medium text-gray-800">{{ $depense->libelle }}</td>
                         <td class="px-4 py-3 text-gray-600">{{ $depense->categorie ?? '—' }}</td>
-                        <td class="px-4 py-3 text-right">{{ number_format($depense->montant, 0, ',', ' ') }} F</td>
-                        <td class="px-4 py-3 text-right text-orange-600">{{ number_format($depense->montant_tva, 0, ',', ' ') }} F <span class="text-xs text-gray-500">({{ number_format($depense->taux_tva, 0) }}%)</span></td>
                         <td class="px-4 py-3 text-right font-semibold">{{ number_format($depense->montant_ttc, 0, ',', ' ') }} F</td>
+                        <td class="px-4 py-3 text-right text-orange-600">{{ number_format($depense->montant_tva, 0, ',', ' ') }} F <span class="text-xs text-gray-500">({{ number_format($depense->taux_tva, 0) }}%)</span></td>
+                        <td class="px-4 py-3 text-right">{{ number_format($depense->montant, 0, ',', ' ') }} F</td>
                         <td class="px-4 py-3 text-right">
                             <div class="inline-flex gap-3">
                                 <a href="{{ route('admin.depenses.edit', $depense) }}" class="text-orange-600 hover:text-orange-800">Modifier</a>

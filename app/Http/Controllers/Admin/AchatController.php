@@ -46,8 +46,10 @@ class AchatController extends Controller
 
     public function store(StoreAchatRequest $request): RedirectResponse
     {
+
+    
         $montants = Achat::calculerMontants(
-            (float) $request->validated('montant_ht'),
+            (float) $request->validated('montant_ttc'),
             (float) $request->validated('taux_tva')
         );
 

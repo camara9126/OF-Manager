@@ -1,6 +1,14 @@
 <x-layout title="Nouveau chariot">
     <h1 class="text-2xl font-bold text-gray-800 mb-6">Nouveau chariot</h1>
-
+    @if ($errors->any())
+        <div class="mb-4 p-4 bg-red-100 text-red-800 rounded-lg text-sm">
+            <ul class="list-disc pl-5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     <form method="POST" action="{{ route('admin.chariots.store') }}"
           class="bg-white rounded-xl shadow p-6 max-w-xl space-y-4">
         @csrf

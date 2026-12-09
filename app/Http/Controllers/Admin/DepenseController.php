@@ -37,15 +37,15 @@ class DepenseController extends Controller
 
     public function store(StoreDepenseRequest $request): RedirectResponse
     {
-        $montant = (float) $request->validated('montant');
+        $montant_ttc = (float) $request->validated('montant_ttc');
         $taux = (float) $request->validated('taux_tva');
-        $tva = round($montant * $taux / 100, 2);
+        $tva = round($montant_ttc * $taux / 100, 2);
 
         Depenses::create([
             ...$request->validated(),
             'cloture_id' => null,
             'montant_tva' => $tva,
-            'montant_ttc' => round($montant + $tva, 2),
+            'montant' => round($montant_ttc - $tva, 2),
         ]);
 
         return redirect()

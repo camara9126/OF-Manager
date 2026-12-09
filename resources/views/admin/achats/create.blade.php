@@ -1,6 +1,14 @@
 <x-layout title="Nouvel achat">
     <h1 class="text-xl sm:text-2xl font-bold text-gray-800 mb-6">Nouvel achat</h1>
-
+    @if ($errors->any())
+        <div class="mb-4 p-4 bg-red-100 text-red-800 rounded-lg text-sm">
+            <ul class="list-disc pl-5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     <form method="POST" action="{{ route('admin.achats.store') }}"
           class="bg-white rounded-xl shadow p-4 sm:p-6 max-w-2xl space-y-4">
         @csrf
@@ -39,10 +47,10 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-                <label for="montant_ht" class="block text-sm font-medium text-gray-700 mb-1">Montant HT (FCFA) *</label>
-                <input id="montant_ht" name="montant_ht" type="number" step="0.01" min="0" value="{{ old('montant_ht') }}" required
+                <label for="montant_ttc" class="block text-sm font-medium text-gray-700 mb-1">Montant TTC (FCFA) *</label>
+                <input id="montant_ttc" name="montant_ttc" type="number" step="0.01" min="0" value="{{ old('montant_ht') }}" required
                        class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-orange-500">
-                @error('montant_ht') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                @error('montant_ttc') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label for="taux_tva" class="block text-sm font-medium text-gray-700 mb-1">Taux TVA (%) *</label>

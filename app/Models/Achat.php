@@ -33,12 +33,12 @@ class Achat extends Model
     }
 
     // Calcul auto des montants TVA
-    public static function calculerMontants(float $ht, float $taux): array
+    public static function calculerMontants(float $ttc, float $taux): array
     {
-        $tva = round($ht * $taux / 100, 2);
+        $tva = round($ttc * $taux / 100, 2);
         return [
             'montant_tva' => $tva,
-            'montant_ttc' => round($ht + $tva, 2),
+            'montant_ht' => round($ttc - $tva, 2),
         ];
     }
 }

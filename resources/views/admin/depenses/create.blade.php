@@ -23,8 +23,8 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-                <label for="montant" class="block text-sm font-medium text-gray-700 mb-1">Montant (FCFA) *</label>
-                <input id="montant" name="montant" type="number" step="0.01" min="0" value="{{ old('montant') }}" required
+                <label for="montant_ttc" class="block text-sm font-medium text-gray-700 mb-1">Montant TTC (FCFA) *</label>
+                <input id="montant_ttc" name="montant_ttc" type="number" step="0.01" min="0" value="{{ old('montant_ttc') }}" required
                        class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-orange-500">
                 @error('montant') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>

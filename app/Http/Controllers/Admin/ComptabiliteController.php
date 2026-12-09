@@ -76,23 +76,23 @@ class ComptabiliteController extends Controller
 
         // ============ DÉPENSES GÉRANTS (liées aux clôtures) ============
         $depensesGerantsQuery = Depenses::query()->whereNotNull('cloture_id');
-        $depensesGerantsGlobal = (float) (clone $depensesGerantsQuery)->sum('montant');
+        $depensesGerantsGlobal = (float) (clone $depensesGerantsQuery)->sum('montant_ttc');
         $depensesGerantsAnnee = (float) (clone $depensesGerantsQuery)
             ->whereHas('cloture', fn ($q) => $q->whereYear('date_cloture', $annee))
-            ->sum('montant');
+            ->sum('montant_ttc');
 
         // ============ SYNTHÈSE GLOBALE ============
         $tvaCollectee = $caGlobal['tva'];
         $tvaRecuperable = $achatsGlobal['tva'] + $depensesGlobal['tva'];
         $tvaAPayer = $tvaCollectee - $tvaRecuperable;
 
-        $beneficeNetGlobal = $caGlobal['ht'] - $achatsGlobal['ht'] - $depensesGlobal['montant'] - $depensesGerantsGlobal;
+        $beneficeNetGlobal = $caGlobal['ttc'] - $achatsGlobal['ttc'] - $depensesGlobal['ttc'] - $depensesGerantsGlobal;
 
         // ============ SYNTHÈSE ANNUELLE ============
         $tvaCollecteeAnnee = $caAnnee['tva'];
         $tvaRecuperableAnnee = $achatsAnnee['tva'] + $depensesAnnee['tva'];
         $tvaAPayerAnnee = $tvaCollecteeAnnee - $tvaRecuperableAnnee;
-        $beneficeNetAnnee = $caAnnee['ht'] - $achatsAnnee['ht'] - $depensesAnnee['montant'] - $depensesGerantsAnnee;
+        $beneficeNetAnnee = $caAnnee['ttc'] - $achatsAnnee['ttc'] - $depensesAnnee['ttc'] - $depensesGerantsAnnee;
 
         // ============ DÉTAIL MENSUEL ============
         $moisNoms = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
@@ -111,7 +111,7 @@ class ComptabiliteController extends Controller
 
         $depensesMensuelles = Depenses::whereNull('cloture_id')
             ->whereYear('created_at', $annee)
-            ->selectRaw('MONTH(created_at) as mois, SUM(montant) as montant, SUM(montant_tva) as tva')
+            ->selectRaw('MONTH(created_at) as mois, SUM(montant_ttc) as montant, SUM(montant_tva) as tva')
             ->groupBy('mois')
             ->get()
             ->keyBy('mois');
@@ -125,6 +125,7 @@ class ComptabiliteController extends Controller
             $depM = $depensesMensuelles[$m] ?? null;
 
             $achatHt = (float) ($achatM->ht ?? 0);
+            $achatTtc = (float) ($achatM->ttc ?? 0);
             $achatTva = (float) ($achatM->tva ?? 0);
             $depMontant = (float) ($depM->montant ?? 0);
             $depTva = (float) ($depM->tva ?? 0);
@@ -132,7 +133,7 @@ class ComptabiliteController extends Controller
             $tvaCollecteeM = $caM['tva'];
             $tvaRecupM = $achatTva + $depTva;
             $tvaAPayerM = $tvaCollecteeM - $tvaRecupM;
-            $beneficeM = $caM['ht'] - $achatHt - $depMontant;
+            $beneficeM = $caM['ttc'] - $achatTtc - $depMontant;
 
             $tableauMensuel[] = [
                 'mois' => $moisNoms[$m - 1],
@@ -140,6 +141,7 @@ class ComptabiliteController extends Controller
                 'ca_tva' => $caM['tva'],
                 'ca_ttc' => $caM['ttc'],
                 'achats_ht' => $achatHt,
+                'achats_ttc' => $achatTtc,
                 'achats_tva' => $achatTva,
                 'depenses' => $depMontant,
                 'depenses_tva' => $depTva,
@@ -159,12 +161,13 @@ class ComptabiliteController extends Controller
             $caA = $extraction($caTtcA);
 
             $achatHtA = (float) Achat::whereYear('date_achat', $a)->sum('montant_ht');
+            $achatTtcA = (float) Achat::whereYear('date_achat', $a)->sum('montant_ttc');
             $achatTvaA = (float) Achat::whereYear('date_achat', $a)->sum('montant_tva');
             $depMontantA = (float) Depenses::whereNull('cloture_id')->whereYear('created_at', $a)->sum('montant');
             $depTvaA = (float) Depenses::whereNull('cloture_id')->whereYear('created_at', $a)->sum('montant_tva');
 
             $tvaAPayerA = $caA['tva'] - ($achatTvaA + $depTvaA);
-            $beneficeA = $caA['ht'] - $achatHtA - $depMontantA;
+            $beneficeA = $caA['ttc'] - $achatTtcA - $depMontantA;
 
             $tableauAnnuel[] = [
                 'annee' => $a,
@@ -172,6 +175,8 @@ class ComptabiliteController extends Controller
                 'ca_tva' => $caA['tva'],
                 'ca_ttc' => $caA['ttc'],
                 'achats_ht' => $achatHtA,
+                'achats_ttc' => $achatTtcA,
+                'depenses_ttc' => $depMontantA,
                 'tva_a_payer' => $tvaAPayerA,
                 'benefice' => $beneficeA,
             ];

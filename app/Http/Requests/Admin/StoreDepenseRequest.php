@@ -16,7 +16,7 @@ class StoreDepenseRequest extends FormRequest
         return [
             'libelle' => ['required', 'string', 'max:200'],
             'categorie' => ['nullable', 'string', 'max:100'],
-            'montant' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'montant_ttc' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
             'taux_tva' => ['required', 'numeric', 'min:0', 'max:100'],
         ];
     }
@@ -25,9 +25,9 @@ class StoreDepenseRequest extends FormRequest
     {
         return [
             'libelle.required' => 'Le libellé est obligatoire.',
-            'montant.required' => 'Le montant est obligatoire.',
-            'montant.numeric' => 'Le montant doit être un nombre.',
-            'montant.min' => 'Le montant ne peut pas être négatif.',
+            'montant_ttc.required' => 'Le montant TTC est obligatoire.',
+            'montant_ttc.numeric' => 'Le montant TTC doit être un nombre.',
+            'montant_ttc.min' => 'Le montant ne peut pas être négatif.',
             'taux_tva.required' => 'Le taux de TVA est obligatoire.',
         ];
     }

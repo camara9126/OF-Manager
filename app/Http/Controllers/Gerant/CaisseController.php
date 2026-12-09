@@ -100,6 +100,12 @@ class CaisseController extends Controller
                 $sousTotal = $prix * $ligne['quantite'];
                 $total += $sousTotal;
 
+                // Calcule des Taux et Montant TVA
+                $taux = (float) 18;
+                $tva = round($sousTotal * $taux / 100, 2);
+                $montant_ht = (float) $sousTotal - $tva ;
+                
+
                 VenteLigne::create([
                     'vente_id' => $vente->id,
                     'produit_id' => $produit->id,
@@ -107,6 +113,9 @@ class CaisseController extends Controller
                     'prix_unitaire' => $prix,
                     'quantite' => $ligne['quantite'],
                     'sous_total' => $sousTotal,
+                    'taux_tva' => $taux,
+                    'montant_tva' => $tva,
+                    'montant_ht' => $montant_ht
                 ]);
             }
 
